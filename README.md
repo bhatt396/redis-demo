@@ -53,11 +53,16 @@ The project uses environment variables for configuration. Create a `.env` file b
 
 ```
 .
-├── server.js          # Express server with caching logic
+├── server.js          # Express server with all endpoints
 ├── client.js          # Redis client configuration
+├── utils.js           # Cache utility functions
+├── logger.js          # Logger and error handlers
+├── test.sh            # API testing script
 ├── package.json       # Project dependencies
 ├── .env              # Environment variables (not tracked by Git)
 ├── .gitignore        # Git ignore rules
+├── Dockerfile        # Docker configuration
+├── docker-compose.yml # Docker Compose orchestration
 └── README.md         # This file
 ```
 
@@ -85,12 +90,142 @@ redis-server
 node server.js
 ```
 
-3. Access the API:
+3. Access the API at `http://localhost:3000/`
+
+## API Endpoints
+
+### Fetch Todos (with Caching)
 ```bash
-curl http://localhost:3000/
+GET /api/todos
+```
+Returns todos from cache if available, otherwise fetches from API.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "source": "cache|api",
+  "data": [...],
+  "stats": {
+    "hits": 5,
+    "misses": 1,
+    "requests": 6
+  }
+}
 ```
 
-4. The first request fetches from the API, subsequent requests are served from cache for 60 seconds
+### Cache Statistics
+```bash
+GET /api/stats
+```
+View overall cache performance metrics.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "statistics": {
+    "totalRequests": 10,
+    "cacheHits": 8,
+    "cacheMisses": 2,
+    "hitRate": "80.00%"
+  }
+}
+```
+
+### List Cache Keys
+```bash
+GET /api/cache/keys
+```
+Get all keys currently stored in Redis.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "keys": ["todos", "users"],
+  "count": 2
+}
+```
+
+### Get Specific Cache Value
+```bash
+GET /api/cache/:key
+```
+Retrieve a specific value from the cache.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "key": "todos",
+  "value": [...]
+}
+```
+
+### Delete Specific Cache Key
+```bash
+DELETE /api/cache/:key
+```
+Remove a specific key from the cache.
+
+**Example:**
+```bash
+curl -X DELETE http://localhost:3000/api/cache/todos
+```
+
+### Clear All Cache
+```bash
+DELETE /api/cache
+```
+Flush all data from the Redis cache and reset statistics.
+
+**Example:**
+```bash
+curl -X DELETE http://localhost:3000/api/cache
+```
+
+### Health Check
+```bash
+GET /api/health
+```
+Check server and Redis connection status.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "message": "Server is healthy",
+  "redis": "connected",
+  "uptime": 125.34
+}
+```
+
+## Testing the API
+
+Run the included test script to test all endpoints:
+
+```bash
+bash test.sh
+```
+
+Or use curl commands individually:
+
+```bash
+# Get todos from cache
+curl http://localhost:3000/api/todos | jq
+
+# View cache statistics
+curl http://localhost:3000/api/stats | jq
+
+# List all cache keys
+curl http://localhost:3000/api/cache/keys | jq
+
+# Clear all cache
+curl -X DELETE http://localhost:3000/api/cache | jq
+```
+
+
 
 ## Environment Variables
 
@@ -110,6 +245,10 @@ The `.env` file contains sensitive configuration and should **never** be committ
 - Add logging and monitoring
 - Support for multiple cache keys
 - Add API rate limiting
+- Database integration
+- User authentication
+- Cache warming strategies
+- Real-time cache monitoring dashboard
 
 ## License
 
